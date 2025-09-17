@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Chatbot — Bootstrap Only</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-light">
+
+<div class="container-fluid vh-100">
+  <div class="row h-100">
+  
+    <!-- Sidebar -->
+    <aside class="col-md-3 col-lg-2 bg-secondary d-flex flex-column p-3">
+      <!-- Branding -->
+      <div class="d-flex align-items-center mb-4">
+        <div class="bg-info text-dark fw-bold rounded-circle d-flex align-items-center justify-content-center" style="width:40px; height:40px;">AI</div>
+        <div class="ms-2">
+          <h5 class="mb-0">Chaturbate</h5>
+          <small class="text-light-emphasis">Your local AI demo</small>
+        </div>
+      </div>
+
+      <!-- New Chat -->
+      <button class="btn btn-outline-light w-100 mb-3" id="newChatBtn">+ New Chat</button>
+
+      <!-- Topics -->
+      <div class="d-grid gap-2 mb-4" id="topicButtons">
+        <button class="btn btn-dark text-start" data-topic="Programming">💻 Programming</button>
+        <button class="btn btn-dark text-start" data-topic="Lovelife">❤️ Lovelife</button>
+        <button class="btn btn-dark text-start" data-topic="History">📜 History</button>
+        <button class="btn btn-dark text-start" data-topic="Sports">⚽ Sports</button>
+        <button class="btn btn-dark text-start" data-topic="Human Lifestyle">🌍 Human Lifestyle</button>
+      </div>
+
+      <!-- Conversation List -->
+      <div class="flex-grow-1 overflow-auto mb-3" id="conversationsList">
+        <!-- Dynamic chat list -->
+      </div>
+
+      <!-- Footer Buttons -->
+      <div class="d-grid gap-2 mt-auto">
+        <button class="btn btn-outline-danger" id="clearBtn">🗑 Clear Data</button>
+        <button class="btn btn-outline-warning" id="logoutBtn">🔒 Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Chat -->
+    <main class="col-md-9 col-lg-10 d-flex flex-column p-0">
+      <!-- Header -->
+      <div class="bg-secondary p-3">
+        <h4 id="chatTitle">Welcome to Chaturbate</h4>
+        <p class="text-light-emphasis mb-0" id="chatSubtitle">
+          Start a new chat, choose a topic, or pick a conversation from the left.
+        </p>
+      </div>
+
+      <!-- Chat Window -->
+      <div class="flex-grow-1 overflow-auto p-3" style="background-color: #0f1724;" id="chatWindow">
+        <!-- Chat messages appear here -->
+      </div>
+
+      <!-- Composer -->
+      <div class="bg-dark p-3">
+        <div class="input-group">
+          <textarea class="form-control bg-secondary text-light" placeholder="Type a message..." id="inputMessage" rows="1"
+            onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+          <button class="btn btn-info text-dark" id="sendBtn">Send</button>
+        </div>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- App Logic -->
+<script>
+  let state = { conversations: [], activeId: null };
+  const chatWindow = document.getElementById('chatWindow');
+  const chatTitle = document.getElementById('chatTitle');
+  const conversationsList = document.getElementById('conversationsList');
+  const inputMessage = document.getElementById('inputMessage');
+
+  const topicIntros = {
+    "Programming": "💻 Programming is about solving problems with code. Which language are you using?",
+    "Lovelife": "❤️ Love is a beautiful mystery. Tell me more!",
+    "History": "📜 History helps us understand today. Any era you're curious about?",
+    "Sports": "⚽ Sports bring us together. What's your favorite team?",
+    "Human Lifestyle": "🌍 Lifestyle includes health, habits, and happiness. Let's talk!"
+  };
+
+  // Load state
+  function load() {
+    const raw = localStorage.getItem('chatApp');
+    state = raw ? JSON.parse(raw) : { conversations: [], activeId: null };
+  }
+
+  function save() {
+    localStorage.setItem('chatApp', JSON.stringify(state));
+  }
+
+  function createConversation(title) {
+    const id = 'c_' + Date.now();
+    state.conversations.unshift({ id, title, messages: [] });
+    state.activeId = id;
+    save();
+    renderSidebar();
+    renderConversation();
+  }
+
+  function addMessage(role, text) {
+    const conv = state.conversations.find(c => c.id === state.activeId);
+    if (!conv) return;
+    conv.messages.push({ role, text, ts: Date.now() });
+    save();
+    renderConversation();
+  }
+
+  function renderSidebar() {
+    conversationsList.innerHTML = '';
+    state.conversations.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = `list-group-item list-group-item-action bg-dark text-light border-light ${c.id === state.activeId ? 'active' : ''}`;
+      btn.textContent = c.title;
+      btn.onclick = () => {
+        state.activeId = c.id;
+        save();
+        renderSidebar();
+        renderConversation();
+      };
+      conversationsList.appendChild(btn);
+    });
+  }
+
+  function renderConversation() {
+    chatWindow.innerHTML = '';
+    const conv = state.conversations.find(c => c.id === state.activeId);
+    if (!conv) {
+      chatTitle.textContent = 'Welcome to Chaturbate';
+      return;
+    }
+    chatTitle.textContent = conv.title;
+
+    conv.messages.forEach(msg => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'd-flex flex-column mb-3 ' + (msg.role === 'user' ? 'align-items-end' : 'align-items-start');
+
+      const bubble = document.createElement('div');
+      bubble.className = `p-2 rounded ${msg.role === 'user' ? 'bg-light text-dark' : 'bg-primary text-light'}`;
+      bubble.innerHTML = msg.text + `<div class="small text-muted">${new Date(msg.ts).toLocaleTimeString()}</div>`;
+
+      wrapper.appendChild(bubble);
+      chatWindow.appendChild(wrapper);
+    });
+
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  function sendMessage() {
+    const text = inputMessage.value.trim();
+    if (!text) return;
+    if (!state.activeId) createConversation(text.slice(0, 15) || 'New Chat');
+    addMessage('user', text);
+    inputMessage.value = '';
+    setTimeout(() => addMessage('bot', generateReply(text)), 600);
+  }
+
+  function generateReply(text) {
+    if (/hello|hi/gi.test(text)) return 'Hello! How can I help?';
+    if (/time/gi.test(text)) return `It's ${new Date().toLocaleTimeString()}`;
+    return `You said: "${text}"`;
+  }
+
+  // Button logic
+  document.getElementById('sendBtn').onclick = sendMessage;
+  document.getElementById('newChatBtn').onclick = () => {
+    const title = prompt("Enter chat title") || "New Chat";
+    createConversation(title);
+  };
+
+  document.getElementById('clearBtn').onclick = () => {
+    if (confirm('Clear all conversations?')) {
+      state = { conversations: [], activeId: null };
+      save();
+      renderSidebar();
+      renderConversation();
+    }
+  };
+
+  document.getElementById('logoutBtn').onclick = () => {
+    document.body.innerHTML = '<div class="d-flex justify-content-center align-items-center vh-100"><h1 class="text-white">You are logged out</h1></div>';
+  };
+
+  // Topic buttons
+  document.querySelectorAll('#topicButtons button').forEach(btn => {
+    btn.onclick = () => {
+      const topic = btn.dataset.topic;
+      createConversation(topic);
+      addMessage('bot', topicIntros[topic]);
+    };
+  });
+
+  load();
+  renderSidebar();
+  renderConversation();
+</script>
+
+</body>
+</html>
